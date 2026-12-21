@@ -59,6 +59,24 @@ function playSound(freqStart, freqEnd, duration, vol = 0.25) {
   osc.stop(now + duration);
 }
 
+// 탁구공이 라켓에 맞는 짧고 경쾌한 타격음
+function playHitSound(power = 1) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(720 * power, now);
+  osc.frequency.exponentialRampToValueAtTime(240 * power, now + 0.075);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.30, now + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.09);
+}
+
 // 방향키 상태 추적
 const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
 window.addEventListener('keydown', e => {
@@ -242,7 +260,7 @@ canvas.addEventListener('mousedown', () => {
   if (state === 'menu') {
     for (const b of btns) {
       if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) {
-        playSound(520, 220, 0.07); startGame(b.key); return;
+        playHitSound(1.0); startGame(b.key); return;
       }
     }
   } else if (state === 'gameover') {
@@ -266,7 +284,7 @@ canvas.addEventListener('mousedown', () => {
       } else if (keys.ArrowDown) {
         ball.shotType = 'cut';
         launchBallToTarget(targetX, 0.62 + Math.random() * 0.08, 0.013, spinX, -0.00020, 0.07);
-        playSound(420, 280, 0.10, 0.28);
+        playHitSound(0.9);
         showMsg(spinX !== 0 ? '횡회전 커트 서브!' : '커트 서브!', '#66d9ff');
       } else {
         ball.shotType = 'normal';
@@ -314,13 +332,13 @@ canvas.addEventListener('mousedown', () => {
           ball.shotType = 'cut';
           const targetZ = timingTag === 'PERFECT' ? 0.60 + Math.random() * 0.08 : 0.65 + Math.random() * 0.10;
           launchBallToTarget(targetX, targetZ, 0.0135 * Math.min(1.06, powerMult), spinX, -0.00020 * spinMult, 0.08);
-          playSound(420, 280, 0.10, 0.28);
+          playHitSound(0.9);
           showMsg(`${timingTag}! ${spinLabel}커트 ${rt}ms`, timingTag === 'PERFECT' ? '#ffd700' : '#66d9ff');
         } else if (keys.ArrowUp || wasDrive) {
           ball.shotType = 'drive';
           const baseSpd = wasDrive ? 0.020 : 0.018;
           launchBallToTarget(targetX, 0.72 + Math.random() * 0.14, baseSpd * powerMult, spinX, 0.00056 * spinMult, 0.04);
-          playSound(880, 180, 0.12, 0.36);
+          playHitSound(1.25);
           if (wasDrive) showMsg(`${timingTag}! ${spinLabel}카운터! ${rt}ms`, '#ffd700');
           else showMsg(`${timingTag}! ${spinLabel}드라이브! ${rt}ms`, timingColor === '#ffd700' ? '#ffd700' : '#ff7b54');
         } else {
@@ -389,15 +407,6 @@ function drawTable3D() {
   const fr = project(TABLE_HALF_W, 0, 0);
   const bl = project(-TABLE_HALF_W, 0, TABLE_LEN);
   const br = project(TABLE_HALF_W, 0, TABLE_LEN);
-
-  ctx.fillStyle = '#080b12';
-  ctx.beginPath();
-  ctx.moveTo(fl.x - 10, fl.y + 34);
-  ctx.lineTo(fr.x + 10, fr.y + 34);
-  ctx.lineTo(br.x + 10, br.y + 12);
-  ctx.lineTo(bl.x - 10, bl.y + 12);
-  ctx.closePath();
-  ctx.fill();
 
   ctx.fillStyle = '#0c3b6b';
   ctx.beginPath();
@@ -592,7 +601,7 @@ function update() {
         ball.shotType = 'normal';
         player.swing = 0.7;
         hitWindowStart = 0;
-        playSound(520, 220, 0.07); showMsg('GOOD!', '#fff');
+        playHitSound(1.0); showMsg('GOOD!', '#fff');
       }
     }
 
@@ -623,9 +632,9 @@ function update() {
       ai.swing = 1.0;
       hitWindowStart = 0;
       if (doesDrive) {
-        playSound(700, 140, 0.14, 0.3);
+        playHitSound(1.2);
         showMsg('상대 드라이브! 바운드 후 클릭!', '#ff5a5a');
-      } else playSound(520, 220, 0.07);
+      } else playHitSound(0.95);
     }
 
     // 6. 득실 판정 (버그 수정: 바운드 안 된 채 넘어가면 친 사람이 아웃/실점!)
